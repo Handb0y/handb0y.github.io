@@ -1478,11 +1478,11 @@ function* buildY(sp,sh){eyK=sp;const m=SP[sp].m(),fx=sh?shFn(sp):null,fin=l=>{co
  /* la tête se repère à ses yeux */{const e=[...new Set(lb.map(g=>g.userData.eye).filter(Boolean))];if(e.length)S.e=[e.reduce((s,q)=>s+q[1],0)/e.length,e.reduce((s,q)=>s+q[2],0)/e.length]}
  yield;for(const k of['l','w'])for(const[x,y,z,p,ph,kn]of m[k]||[]){S[k].push({x,y,z,g:fin(yield* sculptY(p)),ph,kn});if(performance.now()>scB)yield}
  for(const g of[S.b,...S.l.map(q=>q.g),...S.w.map(q=>q.g)]){lowG(g,24);if(performance.now()>scB)yield}return S}
-/* déformations douces : tête qui se tourne ou se baisse, queue, respiration, genou plié. La forme de base reste partagée */
+/* déformations douces : queue, respiration, genou plié. La tête reste fixe : la tourner étirait la peau du cou. La forme de base reste partagée */
 const morphOf=(g,l)=>{const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);o.morphAttributes.position=l.map(a=>new THREE.BufferAttribute(a,3));o.morphTargetsRelative=true;o.computeBoundingSphere();o.boundingSphere.radius*=1.15;return o};
-function bodyM(S){if(S.mb)return;const p=S.b.attributes.position,n=p.count;let my=0,mz=0,lo=1e9,hi=-1e9;for(let i=0;i<n;i++){my+=p.getY(i)/n;const z=p.getZ(i);mz+=z/n;lo=min(lo,z);hi=max(hi,z)}const e=S.e,dy=e?e[0]-my:0,dz=e?e[1]-mz:0,L2=dy*dy+dz*dz,hd=e&&L2>.05&&L2>(.16*(hi-lo))**2,py=my+dy*.45,pz=mz+dz*.45,zt=mz-.5*(mz-lo),tl=zt-lo;S.hd=hd;
- const mk=g=>{const p=g.attributes.position,n=p.count,A=[0,1,2,3].map(()=>new Float32Array(n*3));for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),j=i*3;let w=0;if(hd){w=sst(.4,.95,((z-mz)*dz+(y-my)*dy)/L2);let a=.6*w,c=cos(a),s=sin(a);A[0][j]=x*c+(z-pz)*s-x;A[0][j+2]=-x*s+(z-pz)*c-(z-pz);a=.42*w;c=cos(a);s=sin(a);A[1][j+1]=(y-py)*c-(z-pz)*s-(y-py);A[1][j+2]=(y-py)*s+(z-pz)*c-(z-pz)}
-  const u=clamp((zt-z)/tl,0,1);A[2][j]=u*u*.3*tl;A[2][j+1]=u*u*.05*tl;const k=.03*exp(-(((z-mz)/(.45*(hi-lo)))**2))*(1-w);A[3][j]=x*k;A[3][j+1]=(y-my)*k}return morphOf(g,A)};
+function bodyM(S){if(S.mb)return;const p=S.b.attributes.position,n=p.count;let my=0,mz=0,lo=1e9,hi=-1e9;for(let i=0;i<n;i++){my+=p.getY(i)/n;const z=p.getZ(i);mz+=z/n;lo=min(lo,z);hi=max(hi,z)}const e=S.e,dy=e?e[0]-my:0,dz=e?e[1]-mz:0,L2=dy*dy+dz*dz,hd=e&&L2>.05&&L2>(.16*(hi-lo))**2,zt=mz-.5*(mz-lo),tl=zt-lo;
+ const mk=g=>{const p=g.attributes.position,n=p.count,A=[0,1].map(()=>new Float32Array(n*3));for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),j=i*3;let w=0;if(hd){w=sst(.4,.95,((z-mz)*dz+(y-my)*dy)/L2);}
+  const u=clamp((zt-z)/tl,0,1);A[0][j]=u*u*.3*tl;A[0][j+1]=u*u*.05*tl;const k=.03*exp(-(((z-mz)/(.45*(hi-lo)))**2))*(1-w);A[1][j]=x*k;A[1][j+1]=(y-my)*k}return morphOf(g,A)};
  S.mb=mk(S.b);if(S.g)S.mg=mk(S.g)}
 function kneeM(q){if(q.gm)return q.gm;if(!q.kn)return q.gm=q.g;const p=q.g.attributes.position,n=p.count,a=new Float32Array(n*3),[ky,kz]=q.kn,h=-ky;for(let i=0;i<n;i++){const y=p.getY(i),z=p.getZ(i),r=1.05*sst(ky+h*.14,ky-h*.16,y),c=cos(r),s=sin(r);a[i*3+1]=(y-ky)*c+(z-kz)*s-(y-ky);a[i*3+2]=(y-ky)*s+(z-kz)*c-(z-kz)}/* le bas de la patte part vers l'arrière */return q.gm=morphOf(q.g,[a])}
 const skinB=pbr(2),skinL=pbr(2),basicB=basic.clone(),dpB=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),dpL=dpB.clone();
@@ -1494,7 +1494,7 @@ function model(sp,sh,flat){const k=ckey(sp,sh);let S=cache[k];if(!S){const g=bui
   const o=new THREE.Group(),r=new THREE.Group();o.add(r);const M=(g,mt,p,sd,gm,dp)=>{const m=new THREE.Mesh(gm||g,mt);m.userData.g=g;m.userData.gm=gm||g;m.userData.mt=mt;m.castShadow=m.receiveShadow=sd;if(dp)m.customDepthMaterial=dp;p.add(m);return m};
   const b=flat?M(S.b,skin,r,true):M(S.b,skinB,r,true,S.mb,dpB),gl=S.g&&(flat?M(S.g,basic,r,false):M(S.g,basicB,r,false,S.mg));if(gl&&!flat)gl.morphTargetInfluences=b.morphTargetInfluences;
   const mk=(d,p)=>{const kn=!flat&&d.kn,m=kn?M(d.g,skinL,p,true,kneeM(d),dpL):M(d.g,skin,p,true);m.position.set(d.x,d.y,d.z);m.userData.ph=d.ph;m.userData.kn=!!kn;return m};
-  o.userData={r,b,hd:S.hd,l:S.l.map(d=>mk(d,o)),w:S.w.map(d=>mk(d,r))};return o}
+  o.userData={r,b,l:S.l.map(d=>mk(d,o)),w:S.w.map(d=>mk(d,r))};return o}
 /* qualités propres à chaque individu, tirées à son apparition : vie, force, vitesse, endurance, défense, de 1 à 100 %.
    L'espèce fixe le niveau de référence ; 1 % donne 0,5 fois cette valeur et 100 % 1,3 fois, si bien qu'un excellent
    individu d'une petite espèce peut dépasser un individu moyen d'une plus forte */
@@ -1572,10 +1572,10 @@ function animC(c,dt,m=0){const o=c.o,u=o.userData,S=c.S,D=hypot(c.x-cam.position
   o.position.set(c.x,c.y+(S.fly?sin(p*.5)*.12:0),c.z);o.rotation.y=c.yaw;const q=c.fl>0?1+sin(c.fl*35)*.09:1,k=c.k*c.sc;o.scale.set(k*q,k*(2-q),k*q);
   u.r.position.y=abs(sin(p))*(.012+.055*(c.am||0));u.r.position.z=sin(c.at*PI)*.55;u.r.rotation.x=sin(c.at*PI)*.22+(c.cast||0);
   const far=D>(qm===2?12:20)*max(1,k*.8);if(u.far!==far){u.far=far;o.traverse(q=>{const v=q.userData;if(q.isMesh&&v.g){q.geometry=far?lowG(v.g,24):v.gm;if(v.mt!==basicB)q.material=far&&v.mt!==basic?skin:v.mt}})}
-  /* vie propre : allure progressive, genoux qui plient, tête qui suit le joueur ou regarde autour, queue, souffle */
+  /* vie propre : allure progressive, genoux qui plient, queue, souffle */
   c.am=lerp(c.am||0,c.mv?1:0,1-exp(-dt*9));const amp=.03+(S.s>7?.72:.6)*c.am;for(const l of u.l){const q=p+l.userData.ph;l.rotation.x=sin(q)*amp;if(l.userData.kn&&!far)l.morphTargetInfluences[0]=.04+max(0,cos(q))*.95*c.am}
   {let dy=c.yaw-(c.y0??c.yaw);c.y0=c.yaw;dy=atan2(sin(dy),cos(dy));c.ro=lerp(c.ro||0,clamp(dy/max(dt,.004)*.05,-.16,.16)*c.am,min(1,dt*6));u.r.rotation.z=c.ro;u.r.rotation.x+=sin(p*2)*.028*c.am}
-  if(u.b&&!far&&u.b.morphTargetInfluences){const m=u.b.morphTargetInfluences,X=P.x-c.x,Z=P.z-c.z;c.gt=(c.gt||0)-dt;if(c.gt<0){c.gt=rnd(1.4,4.5);c.gx=random()<.3?0:rnd(-1.15,1.15);c.gp=random()<.25&&!S.fly?rnd(.5,1.2):rnd(-.3,.25)}let tx=c.gx||0,tp=c.gp||0;if(playing&&X*X+Z*Z<90){let a=atan2(X,Z)-c.yaw;a=atan2(sin(a),cos(a));if(abs(a)<1.5){tx=clamp(a/.6,-1.35,1.35);tp=-.12}}const q=1-.75*c.am;c.hx=lerp(c.hx||0,tx*q,1-exp(-dt*4.5));c.hp_=lerp(c.hp_||0,tp*q-(c.at>0?.5:0),1-exp(-dt*3.5));m[0]=c.hx;m[1]=c.hp_+sin(p*2)*.1*c.am;m[2]=sin(uT.value*(c.mv?6:2.1)+c.id)*(c.mv?.8:.6);m[3]=sin(uT.value*1.9+c.id*2)*(1+c.am)}
+  if(u.b&&!far&&u.b.morphTargetInfluences){const m=u.b.morphTargetInfluences;m[0]=sin(uT.value*(c.mv?6:2.1)+c.id)*(c.mv?.8:.6);m[1]=sin(uT.value*1.9+c.id*2)*(1+c.am)}
   if(c.mv&&!S.fly&&!far&&S.r*c.k>.75&&(c.du=(c.du||0)-dt)<0){c.du=.24;if(c.y>.2)puff(c.x,c.y+.12,c.z,'#a8957a',1,.55*S.r*c.k)}
   const wf=S.fly?.45:.12,ws=S.fly?(c.mv?1.6:2.6):1;for(const w of u.w){const h=w.userData.ph;w.rotation.z=sin(p*ws)*wf*h;if(!S.fly)w.rotation.x=sin(p)*amp*.7*Math.sign(h)-sin(c.at*PI)*1.3}}
 /* population : ~26 créatures autour du joueur */
