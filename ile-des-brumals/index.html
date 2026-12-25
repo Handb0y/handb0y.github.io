@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><script>/* seg */
 /* langue : choisie dans les paramètres, sinon celle du navigateur. Un ancien joueur garde le français */
 var LG=(()=>{let l='';try{l=localStorage.getItem('brumals-langue')||(Object.keys(localStorage).some(k=>/^brumals1/.test(k))||/^#reprise/.test(location.hash)?'fr':'')}catch(e){}l=(l||navigator.language||'fr').slice(0,2).toLowerCase();return l==='fr'||l==='es'?l:'en'})();
-document.documentElement.lang=LG;var _D=null;if(LG!=='fr')document.write('<scr'+'ipt src="langue-'+LG+'.js?e52a90b7"></scr'+'ipt>');
+document.documentElement.lang=LG;var _D=null;if(LG!=='fr')document.write('<scr'+'ipt src="langue-'+LG+'.js?b83f61d5"></scr'+'ipt>');
 /* découpe un texte (avec balises et trous {0}) en morceaux à traduire ; partagé par l'outil et le jeu */
 const _seg=(s,f)=>{const un=x=>{const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(x);let t=m[2];if(!/[A-Za-zÀ-ÿ]{2}/.test(t.replace(/\{\w+\}/g,'').replace(/&\w+;/g,'')))return x;const map=[];t=t.replace(/\{(\d+)\}/g,(q,d)=>{let i=map.indexOf(d);if(i<0)i=map.push(d)-1;return`{${i}}`});const r=f(t);return r===undefined?x:m[1]+r.replace(/\{(\d+)\}/g,(q,d)=>`{${map[d]}}`)+m[3]};
 if(!/[<>]/.test(s))return un(s);let pre='',post='';const a=s.indexOf('<'),b=s.indexOf('>');if(b>=0&&(a<0||b<a)&&/["'}\w]\s*\/?$/.test(s.slice(0,b))){pre=s.slice(0,b+1);s=s.slice(b+1)}const c=s.lastIndexOf('<');if(c>=0&&s.indexOf('>',c)<0){post=s.slice(c);s=s.slice(0,c)}
@@ -2092,9 +2092,9 @@ function die(why){if(P.dead)return;/* pas de mort pendant une scène : elle rest
   $('dw').textContent=why||_T('Vous avez perdu connaissance');$('rb').textContent=P.bed?_T('Réapparaître dans votre lit'):_T('Réapparaître');$('rh').hidden=!P.bed;setTimeout(()=>{if(P.dead){$('dead').hidden=false;$('rb').focus({preventScroll:true})}},1900)}
 function respawn(home){if(!P.dead)return;const rd=MP.pub&&(home||!P.bed)?pubSpot():null,b=rd||!home&&P.bed||HOME;P.x=b.x+(b===HOME?0:1.5);P.z=b.z+(b===HOME?1.6:0);P.y=max(getH(P.x,P.z),b.y||0)+.05;P.vy=0;P.hp=mhp()*.6;P.fo=max(P.fo,45);P.dead=false;P.st=mst();cur.px=-PI/2;cur.py=.25;inv0=2.5;for(const c of cs)if(c.tgt===P)c.tgt=null;$('dead').hidden=true;$('fade').style.transition='none';$('fade').style.opacity=1;setTimeout(()=>{$('fade').style.transition='';$('fade').style.opacity=0},60);if(rd)warp(rd.x,rd.z,rnd(0,6.28));snd('cap');lock()}
 /* sommeil : on s’allonge, le ciel défile, on se relève */
-/* ----- dormir : de 22 h à 6 h seulement. À plusieurs, la nuit ne passe que si tout le monde est couché ----- */
-const bedT=()=>tod>=22/24||tod<.25,bedOut=()=>MP.on?[...MP.rp.values()].filter(r=>r.ok&&!(r.fl&128)):[];
-function sleep(s){P.bed={x:s.x,y:s.y,z:s.z};/* chez un ami : on retient ce lit pour son monde, sans toucher à celui de sa propre partie */if(MP.on&&!MP.host){const o=P.s.gbd||={};delete o[MP.code];o[MP.code]=[R2(s.x),R2(s.y),R2(s.z)];const k=Object.keys(o);if(k.length>8)delete o[k[0]];save()}if(MP.pub){msg(_T('Vous réapparaîtrez dans ce lit. Ici, la nuit passe toute seule'),1);snd('ui');return}if(!bedT()){msg(_T('Vous réapparaîtrez dans ce lit. On n’y dort que de 22 h à 6 h'),1);snd('ui');return}
+/* ----- dormir : de 20 h à 6 h seulement. À plusieurs, la nuit ne passe que si tout le monde est couché ----- */
+const bedT=()=>tod>=20/24||tod<.25,bedOut=()=>MP.on?[...MP.rp.values()].filter(r=>r.ok&&!(r.fl&128)):[];
+function sleep(s){P.bed={x:s.x,y:s.y,z:s.z};/* chez un ami : on retient ce lit pour son monde, sans toucher à celui de sa propre partie */if(MP.on&&!MP.host){const o=P.s.gbd||={};delete o[MP.code];o[MP.code]=[R2(s.x),R2(s.y),R2(s.z)];const k=Object.keys(o);if(k.length>8)delete o[k[0]];save()}if(MP.pub){msg(_T('Vous réapparaîtrez dans ce lit. Ici, la nuit passe toute seule'),1);snd('ui');return}if(!bedT()){msg(_T('Vous réapparaîtrez dans ce lit. On n’y dort que de 20 h à 6 h'),1);snd('ui');return}
   if(MP.on&&[...MP.rp.values()].some(r=>r.ok&&r.fl&128&&hypot(r.x-s.x,r.z-s.z)<1.4)){msg(_T('Ce lit est déjà pris : il en faut un par joueur'),1);snd('fail');return}
   P.sl={s,t:0,a:0,n:1};P.cr=false;an=null;mdown=false;keys.clear();P.moving=false;document.exitPointerLock?.();for(const c of cs)if(c.tgt===P)c.tgt=null;snd('ui')}
 function outBed(day){const S=P.sl;if(!S)return;P.sl=null;P.x=S.s.x+cos(S.s.r)*1.25;P.z=S.s.z-sin(S.s.r)*1.25;P.y=S.s.y+.02;$('fade').style.opacity=0;$('bed').hidden=true;
